@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#101a26">
+  <title>초보 탈출! 3D 운전 교실</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
+    :root{font-family:"Noto Sans KR",sans-serif;color:#f4f7fb;background:#101a26;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;overflow:hidden}
+    #game{position:fixed;inset:0}
+    canvas{display:block}
+    .shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(9,17,25,.48),transparent 25%,transparent 68%,rgba(9,17,25,.32))}
+    .topbar{position:fixed;left:28px;right:28px;top:22px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand-icon{height:44px;width:44px;border:1px solid #ffffff35;border-radius:15px;display:grid;place-items:center;background:#132534c9;backdrop-filter:blur(10px);font-size:23px}
+    .brand-name{font-weight:900;letter-spacing:-.7px;font-size:16px}
+    .brand-sub{font-size:10px;letter-spacing:1.6px;color:#c1d0d5;font-weight:700;margin-top:2px}
+    .top-right{display:flex;gap:9px;pointer-events:auto}
+    .pill{border:1px solid #ffffff2c;background:#10212dcc;backdrop-filter:blur(12px);border-radius:999px;padding:10px 15px;font-size:12px;font-weight:700}
+    .icon-btn{width:40px;height:40px;border:1px solid #ffffff2c;background:#10212dcc;color:#fff;border-radius:50%;font-size:16px;cursor:pointer}
+    .hud{position:fixed;inset:90px 28px 24px;pointer-events:none;display:flex;justify-content:space-between}
+    .left-hud{display:flex;flex-direction:column;gap:12px}
+    .mission,.speed-card,.gear-card,.tip{background:#11212acc;border:1px solid #ffffff25;backdrop-filter:blur(12px);border-radius:17px;box-shadow:0 10px 35px #07111c33}
+    .mission{width:248px;padding:16px 18px}
+    .eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:900;color:#8ce5c4}
+    .mission h2{margin:5px 0 5px;font-size:18px;letter-spacing:-.6px}
+    .mission p{font-size:11px;color:#b9c8cf;line-height:1.65;margin:0}
+    .progress{height:4px;background:#ffffff20;margin-top:13px;border-radius:10px;overflow:hidden}
+    .progress>i{display:block;height:100%;width:0;background:#73e3b5;border-radius:10px;transition:width .3s}
+    .checkpoint-text{font-size:10px;color:#aebfc7;margin-top:7px}
+    .right-hud{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+    .speed-card{width:116px;padding:12px 16px 11px;text-align:center}
+    .speed-card.boosting{border-color:#ffbd66;box-shadow:0 0 24px #ff9b3c55,0 10px 35px #07111c33}
+    .speed-card.boosting .speed-number{color:#ffd08b}
+    .speed-number{font-size:43px;line-height:1;font-weight:900;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+    .speed-unit{font-size:10px;letter-spacing:2px;color:#bfd0d3;font-weight:700;margin-top:3px}
+    .gear-card{padding:9px 14px;display:flex;align-items:center;gap:12px;font-size:11px}
+    .gear{font-weight:900;color:#8ce5c4;font-size:15px}
+    .signal-status{display:none;border:1px solid #ffffff2c;background:#10212dcc;backdrop-filter:blur(12px);border-radius:12px;padding:9px 12px;font-size:11px;font-weight:800}
+    .signal-status.active{display:block}
+    .drift-status{display:none;border:1px solid #ffcb6c88;background:#49331dcc;color:#ffe0a5;backdrop-filter:blur(12px);border-radius:12px;padding:9px 12px;font-size:11px;font-weight:900;letter-spacing:.8px}
+    .drift-status.active{display:block}
+    .tip{padding:10px 14px;font-size:10px;color:#cfdbdf}
+    .bottom{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+    .key{min-width:28px;height:27px;border:1px solid #ffffff42;border-bottom-width:3px;background:#11212ccc;border-radius:7px;display:inline-grid;place-items:center;font-size:11px;font-weight:800;padding:0 7px}
+    .keygroup{display:flex;gap:4px}
+    .control-label{font-size:10px;color:#e5eff0;margin-right:9px}
+    .desktop-pedals{position:fixed;right:28px;bottom:22px;display:flex;gap:9px;pointer-events:none}
+    .pedal-btn{width:70px;height:72px;border:1px solid #ffffff40;border-radius:15px;background:#10212dcc;color:#fff;backdrop-filter:blur(10px);pointer-events:auto;touch-action:none;cursor:pointer;font:900 10px "Noto Sans KR",sans-serif;box-shadow:0 8px 22px #07111c55}
+    .pedal-btn span{display:block;font-size:23px;line-height:1.1;margin-bottom:4px}
+    .pedal-btn.gas{background:#53c99be8;color:#10271e;border-color:#a1f2d2}
+    .pedal-btn:active{transform:translateY(2px);filter:brightness(1.1)}
+    .mobile-controls{position:fixed;bottom:18px;left:18px;right:18px;display:none;justify-content:space-between;pointer-events:none}
+    .mobile-controls button{pointer-events:auto;border:1px solid #ffffff40;background:#10212da8;color:#fff;border-radius:18px;width:62px;height:62px;font-size:22px;backdrop-filter:blur(8px);touch-action:none}
+    .mobile-controls .pedals{display:flex;gap:8px;align-items:flex-end}
+    .mobile-controls .gas{background:#53c99b;color:#10271e;font-size:12px;font-weight:900}
+    .mobile-controls .brake{font-size:11px;font-weight:800}
+    .mobile-controls .drift-button{font-size:10px;font-weight:900;color:#ffe0a5}
+    .overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#0a1826b5,#101b26a6);backdrop-filter:blur(7px);transition:opacity .3s,visibility .3s}
+    .overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .welcome{width:min(510px,calc(100vw - 34px));max-height:calc(100vh - 32px);overflow:auto;padding:35px 38px 31px;border:1px solid #ffffff2c;border-radius:27px;background:linear-gradient(145deg,#182a35f2,#13202cf2);box-shadow:0 30px 100px #07111c99}
+    .welcome-tag{display:inline-flex;align-items:center;gap:7px;border:1px solid #73e3b550;background:#73e3b514;color:#8ce5c4;padding:6px 10px;border-radius:99px;font-size:10px;font-weight:900;letter-spacing:.7px}
+    .welcome h1{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-1.5px;font-size:clamp(34px,7vw,51px);line-height:1.16;margin:19px 0 10px}
+    .welcome h1 span{color:#75e1b5}
+    .welcome>p{font-size:13px;line-height:1.8;color:#b8c8cf;margin:0 0 23px}
+    .lesson{display:flex;gap:13px;padding:13px 0;border-top:1px solid #ffffff14}
+    .lesson-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#ffffff0c;font-size:16px}
+    .lesson b{font-size:12px;display:block;margin:0 0 3px}
+    .lesson small{font-size:10px;color:#a9bbc2;line-height:1.5;display:block}
+    .stage-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+    .stage-option{border:1px solid #ffffff20;border-radius:12px;padding:10px 8px;background:#ffffff08;color:#dbe7e9;text-align:left;cursor:pointer;transition:.15s;font:inherit}
+    .stage-option:hover{background:#ffffff12}
+    .stage-option.selected{border-color:#79e4b9;background:#79e4b91a;box-shadow:inset 0 0 0 1px #79e4b925}
+    .stage-option strong{font-size:11px;display:block;margin:0 0 4px}
+    .stage-option small{font-size:9px;color:#a9bbc2;line-height:1.45;display:block}
+    .finish-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .finish-actions .start{margin-top:0}
+    .start.secondary{background:#ffffff14;color:#edf4f4;border:1px solid #ffffff25;box-shadow:none}
+    .start{border:0;border-radius:13px;width:100%;padding:15px;margin-top:16px;background:#79e4b9;color:#10241d;font:900 14px "Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 8px 28px #64dbac31;transition:transform .15s,filter .15s}
+    .start:hover{transform:translateY(-2px);filter:brightness(1.06)}
+    .fine{font-size:9px;color:#8fa3ac;text-align:center;margin-top:13px}
+    .toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-8px);background:#132831e8;border:1px solid #8ce5c457;border-radius:99px;padding:11px 18px;font-size:12px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .finish-stats{display:flex;justify-content:space-around;text-align:center;background:#ffffff09;border-radius:15px;padding:16px;margin:18px 0}
+    .finish-stats strong{font-size:23px;color:#8ce5c4;display:block}
+    .finish-stats span{font-size:10px;color:#b6c6cc}
+    @media(max-width:650px){
+      .topbar{left:15px;right:15px;top:14px}.brand-icon{width:38px;height:38px}.brand-name{font-size:13px}.brand-sub{font-size:8px}
+      .top-right .pill{display:none}.hud{inset:72px 14px 14px}.mission{width:190px;padding:12px 13px}.mission h2{font-size:15px}.mission p{font-size:10px}
+      .speed-card{width:88px;padding:10px}.speed-number{font-size:35px}.gear-card{gap:7px;padding:8px 10px;font-size:9px}.tip{display:none}
+      .bottom{display:none}.mobile-controls{display:flex}.welcome{padding:27px 24px 23px}.overlay{align-items:center}
+      .desktop-pedals{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div><div class="shade"></div>
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon">🚘</div><div><div class="brand-name">초보 탈출! 운전 교실</div><div class="brand-sub">DRIVE EASY · CITY COURSE</div></div></div>
+    <div class="top-right"><div class="pill" id="clock">☀️ 맑음 · 오전 10:24</div><button class="icon-btn" id="soundBtn" aria-label="소리 켜기">♫</button><button class="icon-btn" id="resetBtn" aria-label="다시 시작">↻</button></div>
+  </header>
+  <section class="hud">
+    <div class="left-hud">
+      <div class="mission"><div class="eyebrow">TODAY'S LESSON</div><h2 id="missionTitle">첫 운전, 천천히!</h2><p id="missionDesc">초록색 체크포인트를 순서대로<br>통과해 안전 운전을 배워봐요.</p><div class="progress"><i id="progressBar"></i></div><div class="checkpoint-text" id="checkpointText">체크포인트 0 / 5</div></div>
+    </div>
+    <div class="right-hud"><div class="speed-card" id="speedCard"><div class="speed-number" id="speed">0</div><div class="speed-unit">KM / H</div></div><div class="gear-card"><span class="gear" id="gear">P</span><span id="gearLabel">주차 중</span></div><div class="signal-status" id="signalStatus">🔴 빨간불 · 정지선 앞에서 멈추세요</div><div class="drift-status" id="driftStatus">🛞 DRIFT</div><div class="tip">W 제한속도 <b>30 km/h</b> · SHIFT 터보는 제한 해제</div></div>
+  </section>
+  <div class="bottom"><span class="key">W</span><span class="control-label">액셀</span><span class="key">SHIFT</span><span class="control-label">터보</span><span class="keygroup"><span class="key">A</span><span class="key">D</span></span><span class="control-label">방향</span><span class="key">S</span><span class="control-label">후진</span><span class="key">CTRL</span><span class="control-label">드리프트</span><span class="key">SPACE</span><span class="control-label">브레이크</span><span class="key">R</span><span class="control-label">리셋</span></div>
+  <div class="desktop-pedals"><button class="pedal-btn brake" data-control="brake"><span>▰</span>브레이크</button><button class="pedal-btn gas" data-control="gas"><span>⌁</span>액셀</button></div>
+  <div class="mobile-controls"><div class="steering"><button data-control="left">←</button><button data-control="right">→</button></div><div class="pedals"><button class="drift-button" data-control="drift">CTRL<br>드리프트</button><button class="brake" data-control="brake">브레이크</button><button class="gas" data-control="gas">액셀</button></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="overlay" id="overlay"><div class="welcome"><div class="welcome-tag">✦ 초보 운전자 전용 연습 코스</div><h1>운전은 처음이지?<br><span>천천히, 같이 가요.</span></h1><p>아기자기한 동네를 달리며 운전의 기본을 익혀보세요.<br>걱정 마세요, 이곳에서는 마음껏 연습해도 괜찮아요!</p><div class="lesson"><div class="lesson-icon">🟢</div><div><b>체크포인트 따라가기</b><small>길 위의 초록색 링을 순서대로 통과하세요.</small></div></div><div class="lesson"><div class="lesson-icon">🛞</div><div><b>부드럽게 출발하고 멈추기</b><small>W 는 일반 액셀, SHIFT 는 더 빠른 터보 액셀(속도 제한 해제)!</small></div></div><div class="lesson"><div class="lesson-icon">↔️</div><div><b>차선 안에서 방향 조절하기</b><small>A·D 또는 ←·→ 로 핸들을 돌려요. R 키로 다시 시작!</small></div></div>
+    <div class="stage-picker" aria-label="스테이지 선택">
+      <button class="stage-option selected" data-stage="0"><strong>01 · 첫 출발</strong><small>기본 조작 익히기</small></button>
+      <button class="stage-option" data-stage="1"><strong>02 · S자 코스</strong><small>핸들 조작 연습</small></button>
+      <button class="stage-option" data-stage="2"><strong>03 · 장애물</strong><small>안전하게 피해가기</small></button>
+      <button class="stage-option" data-stage="3"><strong>04 · 커브 코스</strong><small>굽은 길 따라가기</small></button>
+      <button class="stage-option" data-stage="4"><strong>05 · 신호등</strong><small>빨간불에 멈추기</small></button>
+      <button class="stage-option" data-stage="5"><strong>06 · 자동차 피하기</strong><small>움직이는 차를 피해가기</small></button>
+      <button class="stage-option" data-stage="6"><strong>07 · 무한 고속 코스</strong><small>속도 제한 없이 달리기</small></button>
+      <button class="stage-option" data-stage="7"><strong>08 · 자유 주행 운동장</strong><small>넓은 공간에서 드리프트</small></button>
+    </div>
+    <button class="start" id="startBtn">운전 연습 시작하기&nbsp; →</button><div class="fine">ESC로 일시 정지하고 스테이지 선택 · Ctrl + 방향키/A·D 로 드리프트 · 안전벨트 착용 완료 ✓</div></div></div>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+
+    const mount=document.querySelector('#game');
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9d2d2);scene.fog=new THREE.Fog(0xa9d2d2,55,175);
+    const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;mount.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xe6f6ff,0x899b77,2));
+    const sun=new THREE.DirectionalLight(0xffedce,3.1);sun.position.set(-25,40,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;sun.shadow.bias=-.00025;scene.add(sun);
+    const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+    const grass=mat(0x91b98e),roadMat=mat(0x4a555b),sidewalk=mat(0xc9c8b8),lineMat=mat(0xf3e9c9),white=mat(0xf4f3e9);
+    const box=(w,h,d,material,x,y,z,parent=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
+    // A straight neighborhood street that gently bends toward the practice square.
+    const straightRoad=new THREE.Group();scene.add(straightRoad);
+    box(10,.15,190,roadMat,0,-.06,-61,straightRoad);
+    for(const x of [-5.3,5.3])box(.7,.2,190,sidewalk,x,-.04,-61,straightRoad);
+    for(let z=30;z>-152;z-=8)box(.14,.015,3.8,lineMat,0,.025,z,straightRoad);
+    // Side street and a little parking / cone practice lot.
+    box(48,.14,9,roadMat,17,-.055,-47);
+    box(48,.18,.65,sidewalk,17,-.025,-52);
+    box(48,.18,.65,sidewalk,17,-.025,-42);
+    for(let x=-4;x<42;x+=8)box(3.6,.02,.12,lineMat,x,.035,-47);
+    // Small park beside the road.
+    box(27,.12,32,mat(0x84ad80),-20,-.08,-32);
+    const trunkMat=mat(0x77563d),leafMats=[mat(0x51866b),mat(0x6a9c73),mat(0x4b795f)];
+    function tree(x,z,s=1){box(.35*s,2*s,.35*s,trunkMat,x,s,z);const l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05*s,1),leafMats[Math.floor(Math.random()*leafMats.length)]);l.position.set(x,2.25*s,z);l.castShadow=true;scene.add(l)}
+    for(let z=22;z>-145;z-=13){tree(-8.7,z,.8+Math.random()*.35);tree(8.6,z,.8+Math.random()*.35)}
+    for(let x=-29;x<-9;x+=6)tree(x,-33,.75+Math.random()*.4);
+    // Colorful low-rise neighborhood buildings.
+    const facades=[0xe7b998,0xd8d9be,0x9db8bd,0xe6d89f,0xd7a9a1,0xc2c8b1].map(c=>mat(c));
+    const roofs=[0x855d4d,0x637678,0x706a62,0x7d655c].map(c=>mat(c));
+    function building(x,z,w,d,h,idx){
+      const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);box(w,h,d,facades[idx%facades.length],0,h/2,0,g);box(w+.25,.42,d+.25,roofs[idx%roofs.length],0,h+.18,0,g);
+      const front=x<0?1:-1;
+      for(let y=1.2;y<h-.4;y+=1.65)for(let xx=-w/2+1;xx<w/2-.2;xx+=2){const win=box(.85,.92,.055,mat(0x91bac0,.4),xx,y,front*(d/2+.035),g);box(.95,.08,.09,white,xx,y-.5,front*(d/2+.075),g)}
+      box(1.15,2.1,.09,mat(0x785a48),0,1.05,front*(d/2+.07),g);
+    }
+    for(let z=12,i=0;z>-135;z-=21,i++){building(-15-(i%2)*2,z,10,10,8+(i%3)*2,i);building(15+(i%2)*2,z-7,10,11,9+((i+1)%3)*2,i+2)}
+    // Street furniture: lamps, benches, flowers, signs.
+    const metal=mat(0x48575a,.55),lampMat=new THREE.MeshStandardMaterial({color:0xffe5a1,emissive:0xffd776,emissiveIntensity:1.1});
+    function lamp(x,z){box(.13,5,.13,metal,x,2.5,z);const arm=box(1.1,.12,.12,metal,x+(x<0?.48:-.48),4.9,z);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),lampMat);bulb.position.set(x+(x<0?.92:-.92),4.77,z);scene.add(bulb)}
+    for(let z=17;z>-130;z-=27){lamp(-6.5,z);lamp(6.5,z-12)}
+    const signRed=mat(0xef6859),signGreen=mat(0x52aa7b);
+    function sign(x,z,label,color){box(.12,2.5,.12,metal,x,1.25,z);const board=box(1.1,.58,.13,color,x,2.5,z);const cv=document.createElement('canvas');cv.width=256;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#fff';c.font='bold 48px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,128,64);const tex=new THREE.CanvasTexture(cv);const face=new THREE.Mesh(new THREE.PlaneGeometry(.95,.48),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.set(x,2.5,z+.075);scene.add(face)}
+    sign(5.9,9,'30',signRed);sign(-5.9,-23,'천천히',signGreen);sign(5.9,-69,'학교 앞',signRed);
+    // Practice lot parking bays.
+    const parking=mat(0xf0e5c6);
+    for(let x=10;x<=34;x+=4.5){box(.12,.025,5,parking,x,.04,-47);box(3.8,.025,.12,parking,x+1.9,.04,-49.5)}
+    // Player car, assembled from simple shapes.
+    const car=new THREE.Group();scene.add(car);car.position.set(0,0,20);
+    const carPaint=new THREE.MeshStandardMaterial({color:0x32b98c,metalness:.28,roughness:.3});
+    const glass=new THREE.MeshStandardMaterial({color:0x8fc6ce,metalness:.25,roughness:.18});
+    const tireMat=mat(0x20272a,.8),hubMat=mat(0xd7e3de,.35),headMat=new THREE.MeshStandardMaterial({color:0xfff3c9,emissive:0xffd76a,emissiveIntensity:.8});
+    box(1.85,.62,3.45,carPaint,0,.72,0,car);
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.48,.72,1.72),glass);cabin.position.set(0,1.32,-.15);cabin.castShadow=true;car.add(cabin);
+    box(1.58,.12,1.86,carPaint,0,1.64,-.15,car);
+    // Window pillars and front/rear glass.
+    for(const side of [-1,1]){box(.09,.7,.09,carPaint,side*.75,1.32,-.15,car);box(.08,.65,.09,carPaint,side*.75,1.32,-.94,car);box(.08,.65,.09,carPaint,side*.75,1.32,.64,car)}
+    box(1.6,.12,.1,carPaint,0,1.68,.77,car);box(1.6,.12,.1,carPaint,0,1.68,-1.05,car);
+    for(const x of [-.59,.59]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.23,20),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.39,.98);wheel.castShadow=true;car.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.245,16),hubMat);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);hub.position.x+=Math.sign(x)*.015;car.add(hub);const w2=wheel.clone();w2.position.z=-1.05;car.add(w2);const h2=hub.clone();h2.position.copy(w2.position);h2.position.x+=Math.sign(x)*.015;car.add(h2)}
+    for(const x of [-.62,.62]){const head=new THREE.Mesh(new THREE.BoxGeometry(.34,.17,.08),headMat);head.position.set(x,.82,-1.76);car.add(head);box(.27,.15,.07,signRed,x,.78,1.76,car)}
+    const interior=box(.25,.32,.12,tireMat,0,1.1,-.88,car);
+    function curveOffset(z){return 2.6*Math.sin((z+9)/17)}
+    // The same neighborhood hosts progressively harder driving lessons.
+    const stages=[
+      {name:'첫 출발',title:'첫 운전, 천천히!',description:'초록색 체크포인트 5개를 순서대로 통과해요.',checkpoints:[[0,8],[0,-17],[0,-42],[0,-67],[0,-92]]},
+      {name:'S자 코스',title:'S자 코스에 도전!',description:'좌우로 움직이는 체크포인트를 따라 핸들 조작을 연습해요.',checkpoints:[[-1.8,8],[2,-10],[-2.1,-28],[2.1,-46],[-2,-64],[1.8,-82],[0,-100]]},
+      {name:'장애물 코스',title:'장애물을 피해요!',description:'콘을 피하면서 체크포인트 6개를 안전하게 통과해요.',checkpoints:[[0,8],[-1.6,-10],[1.6,-28],[-1.6,-46],[1.6,-64],[0,-82]],hazards:[[-2.8,-2],[2.8,-20],[-2.8,-38],[2.8,-56],[-2.8,-74]]},
+      {name:'커브 코스',title:'굽은 길도 침착하게!',description:'커브 길의 초록 링을 따라가요. 속도를 줄이면 조작하기 쉬워요.',type:'curve',checkpoints:[8,-12,-32,-52,-72,-92,-112].map(z=>[curveOffset(z),z])},
+      {name:'신호등 코스',title:'신호를 꼭 확인해요!',description:'빨간불에는 정지선 앞에서 멈추고, 초록불에 출발하세요.',type:'signal',checkpoints:[[0,8],[0,-18],[0,-44],[0,-70],[0,-96]]},
+      {name:'자동차 피하기',title:'주변 차를 살피며 운전해요!',description:'왼쪽·오른쪽에서 교차로로 들어오는 차를 피해 안전하게 가요.',type:'traffic',checkpoints:[[0,8],[0,-14],[0,-36],[0,-58],[0,-80],[0,-102],[0,-122]]},
+      {name:'무한 고속 코스',title:'속도 제한 없이 달려봐요!',description:'W 액셀도 제한 없이 쓸 수 있는 끝없는 고속 주행 코스예요.',type:'highway',checkpoints:[]},
+      {name:'자유 주행 운동장',title:'넓은 운동장에서 자유롭게!',description:'넓은 연습장에서 마음껏 주행하고 Ctrl을 눌러 드리프트해 보세요.',type:'playground',checkpoints:[]}
+    ];
+    let selectedStage=0;
+    const checkpoints=[];
+    function buildCheckpoints(){for(const c of checkpoints){scene.remove(c.ring,c.base);c.ring.geometry.dispose();c.ring.material.dispose();c.base.geometry.dispose();c.base.material.dispose()}checkpoints.length=0;stages[selectedStage].checkpoints.forEach(([x,z])=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.12,12,40),new THREE.MeshStandardMaterial({color:0x6df2b6,emissive:0x36cf94,emissiveIntensity:1.5,roughness:.3}));ring.position.set(x,1.15,z);ring.castShadow=true;scene.add(ring);const base=new THREE.Mesh(new THREE.CylinderGeometry(2.12,2.12,.055,32),new THREE.MeshBasicMaterial({color:0x67edb0,transparent:true,opacity:.17}));base.position.set(x,.08,z);scene.add(base);checkpoints.push({x,z,ring,base,done:false})})}
+    const curveTrack=new THREE.Group();scene.add(curveTrack);
+    {const positions=[],indices=[];for(let z=28;z>=-132;z-=2){const x=curveOffset(z);positions.push(x-5.1,.035,z,x+5.1,.035,z)}for(let i=0;i<positions.length/3/2-1;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();const surface=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x4a555b,roughness:.88,side:THREE.DoubleSide}));surface.receiveShadow=true;curveTrack.add(surface);for(let z=24;z>-128;z-=8){const dash=box(.14,.025,3.3,lineMat,curveOffset(z),.06,z,curveTrack);dash.rotation.y=-Math.atan((curveOffset(z+1)-curveOffset(z-1))/2)}}
+    const highwaySegments=[];
+    for(let segmentIndex=0;segmentIndex<3;segmentIndex++){const segment=new THREE.Group();scene.add(segment);box(380,.1,380,grass,0,-.13,0,segment);box(32,.16,380,roadMat,0,-.045,0,segment);for(const x of [-15,15])box(.2,.025,380,white,x,.05,0,segment);for(const x of [-10,-5,0,5,10])for(let z=-176;z<180;z+=24)box(.13,.025,9,lineMat,x,.05,z,segment);for(const side of [-1,1]){box(.16,.55,380,metal,side*17,.52,0,segment);for(let z=-170;z<180;z+=30){box(.22,1.05,.22,metal,side*17,.5,z,segment);box(.32,.16,.32,mat(0xd7d9c9),side*17,.12,z,segment);const trunk=box(.28,2.1,.28,trunkMat,side*23,1.05,z,segment);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),leafMats[(Math.floor((z+170)/30)+segmentIndex)%leafMats.length]);crown.position.set(side*23,2.35,z);crown.castShadow=true;segment.add(crown)}}highwaySegments.push(segment)}
+    function resetHighway(){highwaySegments.forEach((segment,i)=>segment.position.set(0,0,-i*380))}
+    const playgroundGroup=new THREE.Group();playgroundGroup.position.set(300,0,-300);scene.add(playgroundGroup);
+    box(180,.12,180,mat(0x788386),0,-.055,0,playgroundGroup);
+    const yardPaint=mat(0xf1e8cd),yardConeMat=mat(0xf28a43);
+    for(const edge of [-86,86]){box(172,.025,.22,yardPaint,0,.02,edge,playgroundGroup);box(.22,.025,172,yardPaint,edge,.02,0,playgroundGroup)}
+    box(130,.025,.16,yardPaint,0,.025,0,playgroundGroup);box(.16,.025,130, yardPaint,0,.025,0,playgroundGroup);
+    for(const x of [-25,25]){const loop=new THREE.Mesh(new THREE.TorusGeometry(22,.14,8,96),new THREE.MeshBasicMaterial({color:0xf1e8cd}));loop.rotation.x=-Math.PI/2;loop.position.set(x,.035,0);playgroundGroup.add(loop)}
+    const slalomZ=[-42,-30,-18,-6,6,18,30,42];
+    for(let i=0;i<slalomZ.length;i++){const x=i%2===0?52:66;const cone=new THREE.Mesh(new THREE.ConeGeometry(.45,1.05,16),yardConeMat);cone.position.set(x,.53,slalomZ[i]);cone.castShadow=true;playgroundGroup.add(cone);box(.8,.08,.8,white,x,.04,slalomZ[i],playgroundGroup)}
+    for(const x of [-80,80])for(const z of [-80,80]){const post=box(.16,4,.16,metal,x,2,z,playgroundGroup);const lampHead=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),lampMat);lampHead.position.set(x,4,z);playgroundGroup.add(lampHead)}
+    // A working stop-light intersection for the final lesson.
+    const signalCourse=new THREE.Group();scene.add(signalCourse);
+    box(.18,.03,9.5,lineMat,0,.045,-10,signalCourse);
+    box(.13,4.1,.13,metal,4.6,2.05,-9,signalCourse);
+    box(.82,1.9,.45,mat(0x20272a),4.6,4.15,-9,signalCourse);
+    const redLamp=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),new THREE.MeshStandardMaterial({color:0xff342f,emissive:0xff1712,emissiveIntensity:1.5}));redLamp.position.set(4.6,4.7,-8.74);signalCourse.add(redLamp);
+    const amberLamp=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshStandardMaterial({color:0x554322,emissive:0x33200a,emissiveIntensity:.2}));amberLamp.position.set(4.6,4.13,-8.74);signalCourse.add(amberLamp);
+    const greenLamp=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),new THREE.MeshStandardMaterial({color:0x214b34,emissive:0x09220f,emissiveIntensity:.2}));greenLamp.position.set(4.6,3.55,-8.74);signalCourse.add(greenLamp);
+    let signalElapsed=0,signalGo=false,highwayDistance=0,highwayTopSpeed=0;
+    // Traffic cones on the side practice area.
+    const coneOrange=mat(0xf28a43),stageHazards=[];
+    for(let i=0;i<7;i++){const z=-33-i*2.5;const cone=new THREE.Mesh(new THREE.ConeGeometry(.25,.72,16),coneOrange);cone.position.set(11,.39,z);cone.castShadow=true;scene.add(cone);box(.48,.08,.48,white,11,.04,z)}
+    for(let i=0;i<5;i++){const group=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.08,16),white);base.position.y=.04;group.add(base);const cone=new THREE.Mesh(new THREE.ConeGeometry(.25,.72,16),coneOrange);cone.position.y=.43;cone.castShadow=true;group.add(cone);scene.add(group);stageHazards.push(group)}
+    const trafficCars=[],trafficCrossings=new THREE.Group(),trafficPaints=[0x4384d3,0xf0aa42,0xd8645b,0x9a83cb,0x54a991].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.25,roughness:.35}));
+    scene.add(trafficCrossings);
+    for(let i=0;i<5;i++){const z=-18-i*24;box(32,.14,7,roadMat,0,-.025,z,trafficCrossings);for(let x=-13;x<14;x+=5)box(2.5,.02,.1,lineMat,x,.055,z,trafficCrossings)}
+    function makeTrafficCar(index){const group=new THREE.Group(),paint=trafficPaints[index%trafficPaints.length],windowMat=mat(0x8fc6ce,.25);box(1.8,.58,3.25,paint,0,.7,0,group);box(1.38,.64,1.55,windowMat,0,1.27,-.12,group);box(1.48,.1,1.7,paint,0,1.62,-.12,group);for(const x of [-.62,.62])for(const z of [-1.02,.98]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.2,16),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.33,z);group.add(wheel)}for(const x of [-.6,.6]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.06),headMat);lamp.position.set(x,.82,-1.65);group.add(lamp);box(.25,.14,.06,signRed,x,.78,1.65,group)}group.rotation.y=Math.PI;scene.add(group);return group}
+    for(let i=0;i<5;i++){const direction=i%2===0?1:-1,z=-18-i*24,startX=direction>0?-15:15,group=makeTrafficCar(i);group.rotation.y=direction>0?-Math.PI/2:Math.PI/2;trafficCars.push({group,z,direction,startX,speed:5+(i%2)*.7,active:false});}
+    const keys={};let speed=0,steer=0,driftAngle=0,started=false,paused=false,checkpoint=0,finished=false,muted=true,lastToast=0,hazardCooldown=0;
+    const toastEl=document.querySelector('#toast');
+    function toast(text){toastEl.textContent=text;toastEl.classList.add('show');clearTimeout(lastToast);lastToast=setTimeout(()=>toastEl.classList.remove('show'),1900)}
+    function updateHud(){const stage=stages[selectedStage],type=stage.type,total=stage.checkpoints.length,free=type==='highway'||type==='playground',progress=document.querySelector('.progress');document.querySelector('#speed').textContent=Math.round(Math.abs(speed)*3.6);document.querySelector('#speedCard').classList.toggle('boosting',keys.ShiftLeft||keys.ShiftRight);document.querySelector('#driftStatus').classList.toggle('active',(keys.ControlLeft||keys.ControlRight||keys.touch_drift)&&Math.abs(speed)>1);document.querySelector('#gear').textContent=speed>.15?'D':speed<-.15?'R':'P';document.querySelector('#gearLabel').textContent=speed>.15?'주행 중':speed<-.15?'후진 중':'정지';document.querySelector('#progressBar').style.width=`${total?checkpoint/total*100:0}%`;progress.style.display=free?'none':'block';document.querySelector('#checkpointText').textContent=free?`자유 주행 · ${Math.floor(highwayDistance)} m`:`체크포인트 ${checkpoint} / ${total}`;document.querySelector('#missionTitle').textContent=type==='highway'?'속도 제한 없이 달려봐요!':type==='playground'?'넓은 운동장에서 자유롭게!':finished?'스테이지 완료!':checkpoint?`${stage.name}, 잘하고 있어요!`:stage.title;document.querySelector('#missionDesc').innerHTML=free?`${type==='playground'?'마음껏 주행하고 Ctrl로 드리프트해 보세요':'계속 달려보세요'} · 최고 속도 ${Math.round(highwayTopSpeed*3.6)} km/h`:finished?'모든 체크포인트를 통과했어요.<br>멋진 주행이었습니다!':stage.description;const tip=document.querySelector('.tip');tip.innerHTML=type==='highway'?'∞ 제한 없음 · W 기본 액셀 · SHIFT 터보':type==='playground'?'운동장 자유 주행 · CTRL 드리프트':'W 제한속도 <b>30 km/h</b> · SHIFT 터보는 제한 해제';const status=document.querySelector('#signalStatus');status.classList.toggle('active',type==='signal');if(type==='signal')status.textContent=signalGo?'🟢 초록불 · 출발해도 좋아요':'🔴 빨간불 · 정지선 앞에서 멈추세요'}
+    function configureStage(){buildCheckpoints();stages.forEach((stage,i)=>stageHazards.forEach((h,j)=>{h.visible=i===selectedStage&&Boolean(stage.hazards);if(h.visible){h.position.set(stage.hazards[j][0],0,stage.hazards[j][1])}}));const type=stages[selectedStage].type;straightRoad.visible=type!=='curve'&&type!=='highway'&&type!=='playground';curveTrack.visible=type==='curve';highwaySegments.forEach(segment=>segment.visible=type==='highway');if(type==='highway')resetHighway();playgroundGroup.visible=type==='playground';signalCourse.visible=type==='signal';trafficCrossings.visible=type==='traffic';trafficCars.forEach(t=>{t.active=false;t.group.visible=type==='traffic';t.group.position.set(t.startX,0,t.z)});signalElapsed=0;signalGo=false;highwayDistance=0;highwayTopSpeed=0;redLamp.material.emissiveIntensity=1.5;greenLamp.material.emissiveIntensity=.2;checkpoint=0;finished=false;car.position.set(type==='playground'?300:0,0,type==='playground'?-300:20);car.rotation.set(0,0,0);speed=0;steer=0;driftAngle=0;updateHud()}
+    function chooseStage(index){selectedStage=index;document.querySelectorAll('.stage-option').forEach((b,i)=>b.classList.toggle('selected',i===index));configureStage()}
+    function reset(){const playground=stages[selectedStage].type==='playground';car.position.set(playground?300:0,0,playground?-300:20);car.rotation.set(0,0,0);speed=0;steer=0;driftAngle=0;checkpoint=0;finished=false;if(stages[selectedStage].type==='highway'||playground){highwayDistance=0;highwayTopSpeed=0}if(stages[selectedStage].type==='highway')resetHighway();checkpoints.forEach(c=>{c.done=false;c.ring.material.color.set(0x6df2b6);c.ring.material.emissive.set(0x36cf94)});updateHud();toast('출발선으로 돌아왔어요')}
+    function begin(){started=true;paused=false;document.querySelector('#overlay').classList.add('hidden');toast('안전벨트 확인! 천천히 출발해요')}
+    document.querySelector('#startBtn').addEventListener('click',begin);
+    document.querySelectorAll('.stage-option').forEach((button,i)=>button.addEventListener('click',()=>chooseStage(i)));
+    document.querySelector('#resetBtn').addEventListener('click',reset);
+    document.querySelector('#soundBtn').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'♫':'♪';toast(muted?'소리 끄기':'소리 켜기')});
+    window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Escape'].includes(e.code))e.preventDefault();if(e.code==='KeyR')reset();if(e.code==='Enter'&&!started)begin();if(e.code==='Escape'&&!e.repeat&&started&&!finished){paused=!paused;document.querySelector('#overlay').classList.toggle('hidden',!paused);toast(paused?'일시 정지 · 스테이지를 선택하거나 다시 시작하세요':'운전을 계속합니다')}})
+    window.addEventListener('keyup',e=>keys[e.code]=false);
+    document.querySelectorAll('[data-control]').forEach(btn=>{const k=btn.dataset.control;const down=e=>{e.preventDefault();keys['touch_'+k]=true};const up=e=>{e.preventDefault();keys['touch_'+k]=false};btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);btn.addEventListener('pointercancel',up)});
+    const cameraTarget=new THREE.Vector3();
+    function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!paused&&!finished){
+      if(stages[selectedStage].type==='signal'){signalElapsed+=dt;signalGo=signalElapsed%12>=6;redLamp.material.emissiveIntensity=signalGo?.15:1.5;greenLamp.material.emissiveIntensity=signalGo?1.5:.2}
+      const go=keys.KeyW||keys.ArrowUp||keys.touch_gas,boost=keys.ShiftLeft||keys.ShiftRight,back=keys.KeyS||keys.ArrowDown,brake=keys.Space||keys.touch_brake;
+      if(boost)speed+=dt*1.65;else if(go)speed=stages[selectedStage].type==='highway'?speed+dt*.75:Math.min(speed+dt*.75,8.7);else if(back)speed=Math.max(speed-dt*.72,-3.1);else speed*=Math.max(0,1-dt*.42);
+      if(brake)speed*=Math.max(0,1-dt*3.8);
+      const turn=(keys.KeyA||keys.ArrowLeft||keys.touch_left?1:0)-(keys.KeyD||keys.ArrowRight||keys.touch_right?1:0),driftKey=keys.ControlLeft||keys.ControlRight||keys.touch_drift;
+      steer+=(turn-steer)*Math.min(1,dt*5);
+      const drifting=driftKey&&Math.abs(speed)>1.5&&Math.abs(steer)>.08;
+      car.rotation.y+=steer*dt*(.68+Math.min(Math.abs(speed),5)*.075)*Math.sign(speed||1)*(drifting?1.55:1);
+      driftAngle+=( (drifting?steer*.58:0)-driftAngle)*Math.min(1,dt*(drifting?2.8:1.9));
+      car.rotation.z=driftAngle*.18;
+      const beforeZ=car.position.z,moveHeading=car.rotation.y-driftAngle,forward=new THREE.Vector3(-Math.sin(moveHeading),0,-Math.cos(moveHeading));car.position.addScaledVector(forward,speed*dt);
+      if(stages[selectedStage].type==='signal'&&!signalGo&&beforeZ>-10&&car.position.z<=-10){car.position.z=-8.4;speed=0;toast('빨간불이에요! 정지선 앞에서 기다려요')}
+      // Keep the student on the road; a forgiving curb gently guides the car back.
+      const type=stages[selectedStage].type,highway=type==='highway',playground=type==='playground',roadCenter=playground?300:type==='curve'?curveOffset(car.position.z):0,roadLimit=highway?14.2:playground?84:4.35,off=Math.abs(car.position.x-roadCenter)-roadLimit;if(off>0){speed*=.96;car.position.x-=Math.sign(car.position.x-roadCenter)*Math.min(off,dt*1.8);if(off<.1)toast('도로 안에서 주행해 주세요')}
+      car.position.x=THREE.MathUtils.clamp(car.position.x,playground?215:highway?-15:-5.5,playground?385:highway?15:5.5);if(playground)car.position.z=THREE.MathUtils.clamp(car.position.z,-385,-215);else if(!highway)car.position.z=THREE.MathUtils.clamp(car.position.z,-152,24);
+      if(highway||playground){highwayDistance+=Math.abs(speed)*dt;highwayTopSpeed=Math.max(highwayTopSpeed,Math.abs(speed))}if(highway)for(const segment of highwaySegments){while(segment.position.z>car.position.z+570)segment.position.z-=1140;while(segment.position.z<car.position.z-570)segment.position.z+=1140}
+      if(stages[selectedStage].type==='traffic')for(const traffic of trafficCars){if(!traffic.active&&car.position.z>traffic.z&&car.position.z-traffic.z<35)traffic.active=true;if(traffic.active){traffic.group.position.x+=traffic.direction*traffic.speed*dt;if(Math.abs(car.position.x-traffic.group.position.x)<1.65&&Math.abs(car.position.z-traffic.z)<2.8){speed*=.25;traffic.active=false;traffic.group.visible=false;toast('차량이 옆에서 지나가요! 안전하게 피하세요')}else if(Math.abs(traffic.group.position.x)>16){traffic.active=false;traffic.group.visible=false}}}
+      hazardCooldown=Math.max(0,hazardCooldown-dt);
+      if(hazardCooldown===0&&stageHazards.some(h=>h.visible&&Math.abs(car.position.x-h.position.x)<1.05&&Math.abs(car.position.z-h.position.z)<1.25)){speed*=.3;hazardCooldown=1.2;toast('앗, 콘에 닿았어요! 주변을 살피며 천천히 가요')}
+      const cp=checkpoints[checkpoint];if(cp&&Math.abs(car.position.z-cp.z)<1.4&&Math.abs(car.position.x-cp.x)<2.7){cp.done=true;cp.ring.material.color.set(0xffd77a);cp.ring.material.emissive.set(0xffa52e);checkpoint++;updateHud();if(checkpoint===stages[selectedStage].checkpoints.length){finished=true;speed=0;setTimeout(showFinish,500)}else toast(checkpoint%2?'좋아요! 부드럽게 통과했어요':'차선 유지가 아주 좋아요!')}
+    }
+    car.position.y=Math.abs(steer)*.012;
+    const camOffset=new THREE.Vector3(0,5.6,10.8).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);cameraTarget.copy(car.position).add(new THREE.Vector3(0,1,0));camera.position.lerp(car.position.clone().add(camOffset),1-Math.pow(.001,dt));camera.lookAt(cameraTarget);
+    checkpoints.forEach((c,i)=>{if(i===checkpoint&&!finished){c.ring.rotation.z=Math.sin(performance.now()*.0015)*.045;c.ring.scale.setScalar(1+Math.sin(performance.now()*.003)*.035)}});
+    updateHud();renderer.render(scene,camera)}
+    const clock=new THREE.Clock();
+    function showFinish(){const stage=stages[selectedStage],next=(selectedStage+1)%stages.length;document.querySelector('#overlay').classList.remove('hidden');document.querySelector('.welcome').innerHTML=`<div class="welcome-tag">✦ STAGE COMPLETE · 0${selectedStage+1}</div><h1>${stage.name} 성공!<br><span>정말 잘했어요.</span></h1><p>${stage.description}<br>오늘 배운 것처럼, 언제나 천천히 안전 운전!</p><div class="finish-stats"><div><strong>${stage.checkpoints.length} / ${stage.checkpoints.length}</strong><span>체크포인트</span></div><div><strong>안전</strong><span>주행 점수</span></div><div><strong>완료</strong><span>스테이지</span></div></div><div class="finish-actions"><button class="start secondary" id="againBtn">다시 연습하기&nbsp; ↻</button><button class="start" id="nextBtn">${selectedStage===stages.length-1?'처음부터':'다음 스테이지'}&nbsp; →</button></div><div class="fine">최고의 운전자는 서두르지 않아요 ✓</div>`;document.querySelector('#againBtn').addEventListener('click',()=>{reset();begin()});document.querySelector('#nextBtn').addEventListener('click',()=>{chooseStage(next);if(selectedStage===0){document.querySelector('#overlay').classList.add('hidden');started=true}else begin()})}
+    configureStage();updateHud();animate();
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+  </script>
+</body>
+</html>
